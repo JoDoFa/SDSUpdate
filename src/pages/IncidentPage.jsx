@@ -21,6 +21,9 @@ function IncidentPage() {
     offense: "1st",
   });
 
+  const [menuOpenIndex, setMenuOpenIndex] = useState(null);
+  const [modal, setModal] = useState({ open: false, title: "", content: null });
+
   // If navigated with a student in location.state, set it as selected
   useEffect(() => {
     if (location?.state?.student) {
@@ -97,12 +100,62 @@ function IncidentPage() {
     setFormData({ type: "", sanction: "", violation: "", offense: "1st" });
   };
 
-  // Delete violation
-  const handleDelete = (index) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete this violation?");
-    if (confirmDelete) {
-      setViolations((prev) => prev.filter((_, i) => i !== index));
+  // Action Menu Handler (Open Modal)
+  const handleMenuAction = (action, student) => {
+    let content;
+
+    switch (action) {
+      case "View Student Profile":
+        content = (
+          <div>
+            <p><b>ID:</b> {student.id}</p>
+            <p><b>Name:</b> {student.name}</p>
+            <p><b>Department:</b> {student.dept}</p>
+            <p><b>Year:</b> {student.year}</p>
+            <p><b>Section:</b> {student.section}</p>
+            <p><b>Violation:</b> {student.violation}</p>
+
+          </div>
+        );
+        break;
+      case "Edit Student Profile":
+        content = (
+          <div>
+            <label>Name:</label>
+            <input type="text" defaultValue={student.name} />
+            <label>Dept:</label>
+            <input type="text" defaultValue={student.dept} />
+            <label>Year:</label>
+            <input type="text" defaultValue={student.year} />
+            <label>Section:</label>
+            <input type="text" defaultValue={student.section} />
+            <label>Violation:</label>
+            <input type="text" defaultValue={student.Violation} />
+          </div>
+        );
+        break;
+      case "Edit Violation":
+        content = (
+          <div>
+            <label>Violation:</label>
+            <input type="text" defaultValue={student.violation} />
+            <label>Sanction:</label>
+            <input type="text" defaultValue={student.sanction} />
+          </div>
+        );
+        break;
+      case "Process":
+        content = <p>Processing disciplinary action for {student.name}...</p>;
+        break;
+      case "Send Notification":
+        content = <p>Notification sent to {student.name}'s email/parent.</p>;
+        break;
+      default:
+        content = <p>Unknown action</p>;
     }
+
+    setModal({ open: true, title: action, content });
+    setMenuOpenIndex(null);
   };
 
   return (
@@ -225,8 +278,6 @@ function IncidentPage() {
             <th>Year</th>
             <th>Section</th>
             <th>Violation</th>
-            <th>Sanction</th>
-            <th>Profile</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -239,28 +290,56 @@ function IncidentPage() {
               <td>{v.year}</td>
               <td>{v.section}</td>
               <td>{v.violation}</td>
-              <td>{v.sanction}</td>
               <td>
-                <button className="view-btn">View</button>
-              </td>
-              <td>
-                <button
-                  className="edit-btn"
-                  onClick={() => handleConfigure(v)}
-                >
-                  ✎
-                </button>
-                <button
-                  className="delete-btn"
-                  onClick={() => handleDelete(index)}
-                >
-                  🗑
-                </button>
-              </td>
+  <button
+    className="menu-btn"
+    onClick={() => {
+      setModal({
+        open: true,
+        title: "Actions",
+        content: (
+          <div className="action-modal-buttons">
+            <button onClick={() => handleMenuAction("View Student Profile", v)}>
+              View Student Profile
+            </button>
+            <button onClick={() => handleMenuAction("Edit Student Profile", v)}>
+              Edit Student Profile
+            </button>
+            <button onClick={() => handleMenuAction("Edit Violation", v)}>
+              Edit Violation
+            </button>
+            <button onClick={() => handleMenuAction("Process", v)}>
+              Process
+            </button>
+            <button onClick={() => handleMenuAction("Send Notification", v)}>
+              Send Notification
+            </button>
+          </div>
+        ),
+      });
+    }}
+  >
+    ⋮
+  </button>
+</td>
+
             </tr>
           ))}
         </tbody>
       </table>
+
+      {/* Modal */}
+      {modal.open && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h2>{modal.title}</h2>
+            {modal.content}
+            <div className="modal-actions">
+              <button onClick={() => setModal({ open: false })}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Download Template at Bottom Right */}
       <div className="download-template">
